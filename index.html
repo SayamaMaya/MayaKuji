@@ -1,0 +1,1217 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    
+    <!-- タイトルを「無題のガチャ | まやくじ」に修正 -->
+    <title>無題のガチャ | まやくじ</title> 
+    
+    <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700;800&display=swap" rel="stylesheet">
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- 画像化ライブラリの読み込み -->
+    <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        'rounded': ['"M PLUS Rounded 1c"', 'sans-serif'],
+                    },
+                    colors: {
+                        'yume-pink': '#ffb7ce',
+                        'yume-pink-light': '#ffe6ee',
+                        'yume-purple': '#dcd0ff',
+                        'yume-purple-light': '#f2ebff',
+                        'yume-blue': '#a7e4e8', 
+                        'yume-blue-light': '#e0fbfc',
+                        'yume-yellow': '#fff5b8',
+                        // yume-text を yume-brown にリファクタリング
+                        'yume-brown': '#6d5d6e',
+                    },
+                    boxShadow: {
+                        'soft-pink': '0 4px 20px -2px rgba(255, 183, 206, 0.5)',
+                        'soft-purple': '0 4px 20px -2px rgba(220, 208, 255, 0.5)',
+                        'glass': '0 8px 32px 0 rgba(31, 38, 135, 0.07)',
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        :root {
+            --color-bg-primary: #e0fbfc; 
+            --color-bg-card: #ffffff;
+            --color-text-dark: #6d5d6e; 
+        }
+
+        body {
+            font-family: 'M PLUS Rounded 1c', sans-serif;
+            background-color: var(--color-bg-primary);
+            color: var(--color-text-dark);
+        }
+
+        /* アイテムリストの画像サイズ (1:1) */
+        .list-item-image {
+            width: 4rem; /* 64px */
+            height: 4rem; /* 64px */
+            aspect-ratio: 1 / 1;
+            object-fit: cover;
+        }
+        
+        /* 結果カード内の画像サイズ */
+        .result-card-image-wrapper {
+            width: 80%;
+            max-width: 4.5rem; /* 72px */ 
+            margin: 0 auto 0.25rem auto; 
+        }
+
+        /* 結果カード内の画像要素自体 (1:1) */
+        .result-card-image {
+            aspect-ratio: 1 / 1;
+            width: 100%;
+            height: auto;
+            object-fit: cover;
+            border-radius: 0.5rem;
+        }
+
+        .glowing-box {
+            animation: pulse 1s infinite alternate;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+            transition: box-shadow 0.3s, transform 0.3s;
+            background-color: var(--color-bg-card);
+        }
+
+        .item-n { box-shadow: 0 0 8px 2px rgba(220, 208, 255, 0.6); background-color: #f2ebff; } 
+        .item-r { box-shadow: 0 0 15px 3px rgba(167, 228, 232, 0.7); background-color: #e0fbfc; } 
+        
+        .item-sr { 
+            box-shadow: 
+                0 0 25px 5px rgba(255, 183, 206, 0.9), 
+                0 0 45px 12px rgba(255, 183, 206, 0.5); 
+            background-color: #ffe6ee; 
+        } 
+        
+        .item-ssr { 
+            box-shadow: 
+                0 0 30px 6px rgba(220, 208, 255, 1), 
+                0 0 60px 20px rgba(220, 208, 255, 0.6); 
+            background-color: #dcd0ff; 
+        } 
+        
+        .item-ur { 
+            box-shadow: 
+                0 0 35px 8px rgba(255, 245, 184, 1), 
+                0 0 70px 25px rgba(255, 183, 206, 0.9); 
+            background: linear-gradient(135deg, #fff5b8 0%, #ffc0cb 50%, #dcd0ff 100%);
+            border: 2px solid #ffb7ce;
+        }
+        
+        .result-card {
+            min-height: 7rem; 
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start; 
+            align-items: center;
+            padding: 0.5rem 0.25rem; 
+            border-radius: 0.75rem;
+            transition: all 0.3s;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 0.95; }
+            100% { transform: scale(1.02); opacity: 1; }
+        }
+
+        .custom-input {
+            border: 2px solid #a7e4e8;
+            background-color: #ffffff; 
+            border-radius: 0.75rem;
+            padding: 0.5rem 0.75rem;
+            color: var(--color-text-dark);
+            transition: border-color 0.2s;
+        }
+        .custom-input:focus {
+            outline: none;
+            border-color: #ffb7ce;
+            box-shadow: 0 0 0 2px rgba(255, 183, 206, 0.5);
+        }
+        
+        .rarity-n { border-left: 8px solid #dcd0ff; }
+        .rarity-r { border-left: 8px solid #a7e4e8; }
+        .rarity-sr { border-left: 8px solid #ffb7ce; }
+        .rarity-ssr { border-left: 8px solid #9c89e4; } 
+        .rarity-ur { border-left: 8px solid #fff5b8; }
+        
+        .line-clamp-1 {
+            overflow: hidden;
+            display: -webkit-box;
+            -webkit-box-orient: vertical;
+            -webkit-line-clamp: 1;
+            white-space: normal; 
+        }
+        
+        /* アイテムリストの画像サイズを考慮したコンテナに背景とパディングを追加 */
+        #item-list-capture-target {
+            background-color: #ffffff; /* 背景色を白にして、画像化時に透過しないように */
+            padding: 1rem;
+            border-radius: 1rem;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+        }
+        /* キャプチャ対象内の見出しスタイル調整 */
+        #item-list-capture-target h4 {
+            font-size: 1.25rem; /* text-xl相当 */
+            font-weight: 700; /* font-bold */
+            text-align: center;
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 2px solid #ffb7ce;
+        }
+        
+        /* NEW: 画像生成時のみ適用するCSS (並べ替えボタンも非表示に追加) */
+        #item-list-capture-target.capture-mode .edit-btn,
+        #item-list-capture-target.capture-mode .delete-btn,
+        #item-list-capture-target.capture-mode .move-up-btn, /* 追加 */
+        #item-list-capture-target.capture-mode .move-down-btn { /* 追加 */
+            display: none !important;
+        }
+        /* アイコンが消えた分、アイテム名が表示される領域を広げる (flex-growで対応可能だが、念のため) */
+        #item-list-capture-target.capture-mode .flex-grow {
+            max-width: none; 
+        }
+        
+    </style>
+</head>
+<body class="p-4 md:p-8 font-rounded">
+
+    <header class="text-center mb-8">
+        <!-- メインタイトルは「まやくじ」で維持 -->
+        <h1 class="text-4xl font-extrabold text-yume-brown">まやくじ</h1>
+        <!-- サブタイトルは「さやままや式ガチャアプリ」で維持 -->
+        <p class="text-sm text-yume-brown opacity-75 mt-1">さやままや式ガチャアプリ</p>
+    </header>
+
+    <div class="max-w-4xl mx-auto">
+        
+        <div class="flex justify-center mb-6 space-x-4">
+            <!-- text-yume-text を text-yume-brown に修正 -->
+            <button id="tab-manage" class="tab-button px-6 py-2 rounded-xl font-bold transition duration-200 bg-yume-blue hover:bg-yume-blue/80 text-yume-brown shadow-soft-purple">
+                アイテム管理
+            </button>
+            <!-- text-yume-text を text-yume-brown に修正 -->
+            <button id="tab-gacha" class="tab-button px-6 py-2 rounded-xl font-bold transition duration-200 bg-yume-pink hover:bg-yume-pink/80 text-yume-brown shadow-soft-pink">
+                くじ引き実行
+            </button>
+        </div>
+
+        <!-- アイテム管理セクション -->
+        <div id="section-manage" class="space-y-8 bg-white p-6 md:p-8 rounded-2xl shadow-glass border border-yume-blue/50">
+            
+            <!-- text-yume-text を text-yume-brown に修正 -->
+            <h2 class="text-3xl font-bold text-yume-brown">アイテムと確率の設定</h2>
+
+            <!-- タイトル設定 -->
+            <div class="space-y-4 p-6 bg-yume-blue-light/50 rounded-2xl shadow-inner border border-yume-blue">
+                <h3 class="text-xl font-bold text-yume-brown border-b border-yume-brown/30 pb-2">くじ引きタイトル設定 (ガチャ名)</h3>
+                <label for="gacha-title-input" class="block text-sm font-medium text-yume-brown">ガチャ名 (くじ引き実行画面のメインタイトル)</label>
+                <input type="text" id="gacha-title-input" value="" class="mt-1 block w-full custom-input" placeholder="例: 季節限定ピックアップガチャ (空欄の場合は「無題のガチャ」と表示されます)">
+            </div>
+            
+            <!-- 確率設定 -->
+            <div id="rarity-probability-settings" class="space-y-4 p-6 bg-yume-blue-light/50 rounded-2xl shadow-inner border border-yume-blue">
+                <h3 class="text-xl font-bold text-yume-brown border-b border-yume-brown/30 pb-2">レアリティ別 排出確率 (%)</h3>
+                
+                <div id="total-probability-display" class="mt-4 p-3 rounded-xl text-sm text-yume-brown border">
+                    <!-- 合計確率が表示される -->
+                </div>
+                
+                <form id="rarity-prob-form" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- 確率入力フォームが生成される -->
+                </form>
+                
+                <p class="text-sm text-yume-brown/70 mt-4">※ 合計確率が100%未満の場合、残りの確率は「ハズレ」になります。</p>
+            </div>
+
+
+            <!-- アイテム登録フォーム -->
+            <div id="item-registration-section" class="space-y-4 p-6 bg-yume-pink-light/50 rounded-2xl shadow-inner border border-yume-pink">
+                <h3 class="text-xl font-bold text-yume-brown border-b border-yume-brown/30 pb-2">アイテムの登録</h3>
+                <form id="item-form" class="space-y-4">
+                    <input type="hidden" id="item-id">
+                    
+                    <div>
+                        <label for="item-name" class="block text-sm font-medium text-yume-brown">アイテム名 <span class="text-yume-pink">*</span></label>
+                        <input type="text" id="item-name" required class="mt-1 block w-full custom-input">
+                    </div>
+
+                    <div>
+                        <label for="item-rarity" class="block text-sm font-medium text-yume-brown">レアリティ <span class="text-yume-pink">*</span></label>
+                        <select id="item-rarity" required class="mt-1 block w-full custom-input appearance-none">
+                            <!-- レアリティオプションが生成される -->
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="item-image" class="block text-sm font-medium text-yume-brown">サムネ画像 (任意)</label>
+                        <input type="file" id="item-image" accept="image/*" class="mt-1 block w-full text-sm text-yume-brown file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-yume-pink file:text-white hover:file:bg-yume-pink/80 transition duration-150">
+                    </div>
+                    
+                    <button type="submit" id="submit-button" class="w-full py-3 px-4 rounded-xl shadow-soft-pink text-lg font-bold text-white bg-yume-pink hover:bg-yume-pink/80 transition duration-150">
+                        アイテムを追加
+                    </button>
+                </form>
+            </div>
+
+            <!-- アイテム一覧 & 画像化エリア -->
+            <div class="space-y-4 pt-4">
+                <div class="flex flex-col md:flex-row justify-between items-center mb-4">
+                    <h3 class="text-xl font-bold border-b border-yume-brown/30 pb-2 mt-2 text-yume-brown opacity-80 w-full md:w-auto">アイテム一覧 (<span id="item-count">0</span>個)</h3>
+                    
+                    <div class="flex flex-col md:flex-row gap-2 mt-4 md:mt-0">
+                        <!-- 1. リスト画像をダウンロードボタン (ダウンロード機能) -->
+                        <button id="download-item-list-image-btn" 
+                                class="py-2 px-4 rounded-full font-bold text-sm transition duration-300 bg-yume-blue/80 hover:bg-yume-blue/90 text-yume-brown disabled:opacity-50 flex items-center justify-center shadow-lg" 
+                                disabled>
+                            <svg fill="currentColor" class="w-4 h-4 mr-1" viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
+                            リスト画像をダウンロード
+                        </button>
+                        
+                        <!-- 2. アイテムリストをXにシェアボタン (ポスト機能) -->
+                        <button id="share-list-to-x-btn" 
+                                class="py-2 px-4 rounded-full font-bold text-sm transition duration-300 bg-yume-brown hover:bg-yume-brown/80 text-white disabled:opacity-50 flex items-center justify-center shadow-lg" 
+                                disabled>
+                            <svg fill="currentColor" class="w-4 h-4 mr-1" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.901 1.153h3.68l-8.042 9.178l8.23 11.24H16.14l-6.356-8.91l-3.987 8.91H1.189l8.038-9.18l-8.498-11.24h7.545l5.592 7.728l3.692-7.728zm-2.071 18.254h2.433L7.707 3.511H5.165l11.665 15.896z"/></svg>
+                            リストをX (Twitter) にシェア
+                        </button>
+                    </div>
+
+                </div>
+
+                <!-- 画像化するターゲットコンテナ -->
+                <div id="item-list-capture-target" class="w-full max-w-xl mx-auto">
+                    <h4 id="item-list-gacha-title" class="text-yume-brown">無題のガチャ</h4>
+                    <!-- 縦長を改善するため、中画面以上で2カラムのグリッド表示に変更 -->
+                    <div id="item-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"> 
+                        <p id="no-items-message" class="text-yume-brown/50 italic text-center p-4 col-span-1 md:col-span-2">アイテムがまだ登録されていません。上のフォームから追加してください。</p>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+        
+        <!-- くじ引き実行セクション -->
+        <div id="section-gacha" class="space-y-8 bg-white p-6 md:p-8 rounded-2xl shadow-glass border border-yume-blue/50 hidden">
+            
+            <h2 id="gacha-drawing-title" class="text-3xl md:text-4xl font-extrabold text-yume-brown text-center">
+                無題のガチャ
+            </h2>
+            <p class="text-center text-sm text-yume-brown opacity-60 -mt-4 mb-8">
+                - さやままや式ガチャアプリ シミュレーター -
+            </p>
+            
+            <div class="space-y-4">
+                <div class="flex justify-center">
+                    <button id="run-gacha-10x-button" class="text-xl font-extrabold w-full max-w-sm px-10 py-3 rounded-full shadow-soft-pink transition duration-300 transform hover:scale-[1.02] bg-yume-pink text-white border-4 border-yume-pink-light disabled:bg-gray-400 disabled:text-gray-200" disabled>
+                        10連くじを引く
+                    </button>
+                </div>
+                
+                <div class="flex items-center justify-center space-x-2 md:space-x-4">
+                    <input type="number" id="gacha-count" value="1" min="1" max="100" class="w-20 text-center custom-input">
+                    <button id="run-gacha-button" class="text-lg font-extrabold px-6 py-2 rounded-full shadow-soft-purple transition duration-300 transform hover:scale-[1.02] bg-yume-purple text-white border-4 border-yume-purple-light disabled:bg-gray-400 disabled:text-gray-200" disabled>
+                        くじを引く (1回指定)
+                    </button>
+                </div>
+                
+                <p id="gacha-warning" class="text-center text-sm text-red-500 hidden">アイテムが登録されていない、またはレアリティ確率の合計が0%のため、くじを引けません。</p>
+            </div>
+            
+            <div id="gacha-loading" class="text-center text-xl text-yume-brown hidden">
+                <div class="inline-block w-8 h-8 rounded-full border-4 border-yume-blue border-t-transparent animate-spin mr-2"></div>
+                <p class="inline-block font-bold tracking-widest">抽選中...</p>
+            </div>
+
+            <!-- 結果表示エリア (html2canvasで画像化する対象 - max-w-mdで幅を制限し縦長感を緩和) -->
+            <div id="gacha-result-summary-and-items" class="mt-8 opacity-0 transition duration-500 p-4 bg-yume-blue-light/30 rounded-xl border border-yume-blue/50 w-full max-w-md mx-auto">
+                <div id="result-summary-text-container" class="mb-4 text-center">
+                    <h3 id="result-summary-text-line1" class="text-2xl font-black text-yume-brown"></h3>
+                    <p id="result-summary-text-line2" class="font-bold text-yume-brown/80 mt-2"></p>
+                </div>
+                
+                <div id="result-items-grid" class="grid grid-cols-3 gap-4">
+                    <!-- 結果アイテムがここに表示される -->
+                </div>
+            </div>
+                    
+            <div id="share-and-download-container" class="mt-6 flex flex-col md:flex-row justify-center gap-4 hidden">
+                <!-- 「結果画像をダウンロード」ボタンを yume-blue ベースに修正 -->
+                <button id="download-result-image-btn" 
+                        class="py-2 px-6 rounded-full font-bold transition duration-300 bg-yume-blue hover:bg-yume-blue/80 text-white disabled:opacity-50 flex items-center justify-center mx-auto shadow-lg" 
+                        disabled>
+                    <svg fill="currentColor" class="w-5 h-5 mr-2" viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
+                    結果画像をダウンロード
+                </button>
+                <!-- 「結果をX (Twitter) にシェア」ボタンを yume-brown ベースに修正 -->
+                <button id="share-to-x-btn" 
+                        class="py-2 px-6 rounded-full font-bold transition duration-300 bg-yume-brown hover:bg-yume-brown/80 text-white disabled:opacity-50 flex items-center justify-center mx-auto shadow-lg" 
+                        disabled>
+                    <svg fill="currentColor" class="w-5 h-5 mr-2" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.901 1.153h3.68l-8.042 9.178l8.23 11.24H16.14l-6.356-8.91l-3.987 8.91H1.189l8.038-9.18l-8.498-11.24h7.545l5.592 7.728l3.692-7.728zm-2.071 18.254h2.433L7.707 3.511H5.165l11.665 15.896z"/></svg>
+                    結果をX (Twitter) にシェア (テキスト)
+                </button>
+            </div>
+            
+            <p id="share-tip-message" class="text-center text-sm text-yume-brown/70 mt-4 hidden">
+                ※画像をシェアする場合は、まず「結果画像をダウンロード」し、X (Twitter) の投稿画面で画像を添付してください。
+            </p>
+
+        </div>
+
+    </div>
+    
+<script>
+    // --- グローバルな状態管理 ---
+    
+    const DEFAULT_GACHA_TITLE = "無題のガチャ";
+    let gachaTitle = DEFAULT_GACHA_TITLE;
+    
+    // 「ハズレ」の固定画像URL（エンコード済み）
+    const MISS_ITEM_PLACEHOLDER_URL = 'https://placehold.co/100x100/f2ebff/6d5d6e?text=%E3%83%8F%E3%82%BA%E3%83%AC'; 
+    // フォールバック用の「??」画像URL（エンコード済み）
+    const FALLBACK_IMAGE_URL = 'https://placehold.co/100x100/ffe6ee/6d5d6e?text=%3F%3F'; 
+
+    // レアリティ定義 (背景色コードを含む)
+    const RARITIES = [
+        { name: 'N', label: 'N - 薄い紫', colorClass: 'text-yume-purple', glowClass: 'item-n', formClass: 'rarity-n', bgColorCode: 'f2ebff' },
+        { name: 'R', label: 'R - 薄いミント', colorClass: 'text-yume-blue', glowClass: 'item-r', formClass: 'rarity-r', bgColorCode: 'e0fbfc' },
+        { name: 'SR', label: 'SR - 薄いピンク', colorClass: 'text-yume-pink', glowClass: 'item-sr', formClass: 'rarity-sr', bgColorCode: 'ffe6ee' },
+        { name: 'SSR', label: 'SSR - 濃い紫', colorClass: 'text-yume-purple', glowClass: 'item-ssr', formClass: 'rarity-ssr', bgColorCode: 'dcd0ff' },
+        { name: 'UR', label: 'UR - ゴールド', colorClass: 'text-yume-yellow', glowClass: 'item-ur', formClass: 'rarity-ur', bgColorCode: 'fff5b8' }
+    ];
+
+    // 初期ダミーアイテムデータ
+    let items = [
+        { id: '1', name: '超希少限定アイテム', rarity: 'UR', imageUrl: 'https://placehold.co/100x100/fff5b8/6d5d6e?text=UR' },
+        { id: '2', name: '激レアプレミアム', rarity: 'SSR', imageUrl: 'https://placehold.co/100x100/dcd0ff/6d5d6e?text=SSR' },
+        { id: '3', name: 'オリジナルデザイングッズA', rarity: 'SR', imageUrl: 'https://placehold.co/100x100/ffb7ce/6d5d6e?text=SR' },
+        { id: '4', name: '限定配布ポストカード', rarity: 'R', imageUrl: 'https://placehold.co/100x100/a7e4e8/6d5d6e?text=R' },
+        { id: '5', name: 'シークレットアイテム', rarity: 'UR', imageUrl: 'https://placehold.co/100x100/fff5b8/6d5d6e?text=UR' }, 
+        { id: '6', name: '通常ブロマイド', rarity: 'N', imageUrl: 'https://placehold.co/100x100/f2ebff/6d5d6e?text=N' },
+        { id: '7', name: 'ランダム缶バッジ', rarity: 'R', imageUrl: 'https://placehold.co/100x100/a7e4e8/6d5d6e?text=R' }, 
+        { id: '8', name: 'メッセージカード', rarity: 'N', imageUrl: 'https://placehold.co/100x100/f2ebff/6d5d6e?text=N' }, 
+        { id: '9', name: 'アクリルスタンド', rarity: 'SSR', imageUrl: 'https://placehold.co/100x100/dcd0ff/6d5d6e?text=SSR' }, 
+        { id: '10', name: 'クリアファイルセット', rarity: 'SR', imageUrl: 'https://placehold.co/100x100/ffb7ce/6d5d6e?text=SR' }, 
+    ]; 
+    let isEditing = false;
+    let currentEditId = null;
+
+    // 初期確率設定
+    let rarityProbabilities = {
+        'N': 50,
+        'R': 30,
+        'SR': 10,
+        'SSR': 8,
+        'UR': 2
+    };
+
+    const pageTitle = document.querySelector('title');
+    const gachaTitleInput = document.getElementById('gacha-title-input');
+    const gachaDrawingTitle = document.getElementById('gacha-drawing-title');
+    const itemListGachaTitle = document.getElementById('item-list-gacha-title'); 
+    
+    const manageSection = document.getElementById('section-manage');
+    const gachaSection = document.getElementById('section-gacha');
+    const tabManage = document.getElementById('tab-manage');
+    const tabGacha = document.getElementById('tab-gacha');
+
+    const itemForm = document.getElementById('item-form');
+    const itemRaritySelect = document.getElementById('item-rarity');
+    const submitButton = document.getElementById('submit-button');
+    const itemListContainer = document.getElementById('item-list');
+    const noItemsMessage = document.getElementById('no-items-message');
+    const itemCountSpan = document.getElementById('item-count');
+    
+    const rarityProbForm = document.getElementById('rarity-prob-form');
+    const totalProbabilityDisplay = document.getElementById('total-probability-display'); 
+
+    const gachaCountInput = document.getElementById('gacha-count');
+    const runGachaButton = document.getElementById('run-gacha-button');
+    const runGacha10xButton = document.getElementById('run-gacha-10x-button');
+    const gachaLoading = document.getElementById('gacha-loading');
+    
+    // 画像化する対象のコンテナ要素
+    const gachaResultCaptureTarget = document.getElementById('gacha-result-summary-and-items'); 
+    const itemListCaptureTarget = document.getElementById('item-list-capture-target'); 
+    
+    const gachaResultContainer = document.getElementById('gacha-result-summary-and-items');
+    const resultSummaryTextLine1 = document.getElementById('result-summary-text-line1');
+    const resultSummaryTextLine2 = document.getElementById('result-summary-text-line2');
+    const resultItemsGrid = document.getElementById('result-items-grid');
+    const gachaWarning = document.getElementById('gacha-warning');
+    
+    // シェア・ダウンロード関連のDOM要素
+    const shareAndDownloadContainer = document.getElementById('share-and-download-container');
+    const downloadResultImageBtn = document.getElementById('download-result-image-btn');
+    const shareToXBtn = document.getElementById('share-to-x-btn');
+    const shareTipMessage = document.getElementById('share-tip-message');
+    
+    const downloadItemListImageBtn = document.getElementById('download-item-list-image-btn'); 
+    const shareListToXBtn = document.getElementById('share-list-to-x-btn'); 
+
+    // --- ユーティリティ関数 ---
+    
+    // レアリティ名からプレースホルダーURLを動的生成する関数
+    const generatePlaceholderUrl = (rarityName) => {
+        const rarityInfo = RARITIES.find(r => r.name === rarityName);
+        
+        // レアリティに応じた背景色コードを取得 (bgColorCodeを使用)
+        const bg = rarityInfo ? rarityInfo.bgColorCode : 'ffe6ee'; 
+        // テキスト色（固定）
+        const text = '6d5d6e'; 
+        
+        // テキストはレアリティ名そのもの（例：UR）
+        const encodedText = encodeURIComponent(rarityName);
+        
+        return `https://placehold.co/100x100/${bg}/${text}?text=${encodedText}`;
+    };
+
+    const showModal = (title, message, buttonText = '確認') => {
+        // モーダルを廃止するため、この関数はエラー通知用のみに限定
+        const existingModal = document.querySelector('.modal-overlay');
+        if (existingModal) existingModal.remove();
+
+        const modal = document.createElement('div');
+        modal.className = 'modal-overlay fixed inset-0 bg-black bg-opacity-30 flex items-center justify-center z-50';
+        modal.innerHTML = `
+            <div class="bg-white p-6 rounded-xl shadow-soft-pink border-2 border-yume-pink max-w-lg w-full text-center">
+                <p class="text-xl font-bold mb-4 text-yume-brown">${title}</p>
+                <div class="mb-6 text-yume-brown/80 whitespace-pre-wrap">${message}</div>
+                <button id="modal-close-btn" class="px-6 py-2 rounded-lg bg-yume-pink hover:bg-yume-pink/80 text-white font-semibold shadow-md">${buttonText}</button>
+            </div>
+        `;
+        document.body.appendChild(modal);
+
+        document.getElementById('modal-close-btn').onclick = () => {
+            modal.remove();
+        };
+    };
+    
+    const fileToDataUrl = (file) => {
+        return new Promise((resolve, reject) => {
+            if (!file) {
+                return resolve(null);
+            }
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = error => reject(error);
+            reader.readAsDataURL(file);
+        });
+    };
+
+    const getRarityInfo = (name) => RARITIES.find(r => r.name === name);
+
+    const updateGachaButtonState = () => {
+        const totalProb = RARITIES.reduce((sum, r) => sum + (rarityProbabilities[r.name] || 0), 0);
+        const hasItems = items.length > 0;
+        
+        const isProbValid = totalProb <= 100.001; 
+        
+        const isDisabled = !hasItems || totalProb <= 0 || !isProbValid;
+        const isListDisabled = !hasItems;
+
+        if (runGachaButton) runGachaButton.disabled = isDisabled;
+        if (runGacha10xButton) runGacha10xButton.disabled = isDisabled;
+        
+        if (downloadResultImageBtn) downloadResultImageBtn.disabled = true;
+        if (shareToXBtn) shareToXBtn.disabled = true;
+        if (shareAndDownloadContainer) shareAndDownloadContainer.classList.add('hidden');
+        if (shareTipMessage) shareTipMessage.classList.add('hidden');
+        
+        // アイテムリストのダウンロード/ポストボタンも更新
+        if (downloadItemListImageBtn) downloadItemListImageBtn.disabled = isListDisabled;
+        if (shareListToXBtn) shareListToXBtn.disabled = isListDisabled; 
+
+        if (isDisabled) {
+            if (runGachaButton) runGachaButton.textContent = 'アイテムと確率を設定してください';
+            if (gachaWarning) gachaWarning.classList.remove('hidden');
+        } else {
+            const count = parseInt(gachaCountInput.value);
+            const displayCount = (isNaN(count) || count < 1 || count > 100) ? 1 : count;
+            if (runGachaButton) runGachaButton.textContent = `くじを引く (${displayCount}回指定)`;
+            if (gachaWarning) gachaWarning.classList.add('hidden');
+        }
+    };
+
+    const switchTab = (tab) => {
+        const manageClass = 'bg-yume-blue hover:bg-yume-blue/80 shadow-soft-purple';
+        const gachaClass = 'bg-yume-pink hover:bg-yume-pink/80 shadow-soft-pink';
+        const inactiveManageClass = manageClass.replace('bg-yume-blue', 'bg-yume-blue-light').replace('hover:bg-yume-blue/80', 'hover:bg-yume-blue');
+        const inactiveGachaClass = gachaClass.replace('bg-yume-pink', 'bg-yume-pink-light').replace('hover:bg-yume-pink/80', 'hover:bg-yume-pink');
+
+        if (tab === 'manage') {
+            if (manageSection) manageSection.classList.remove('hidden');
+            if (gachaSection) gachaSection.classList.add('hidden');
+            if (tabManage) tabManage.className = `tab-button px-6 py-2 rounded-xl font-bold transition duration-200 text-yume-brown ${manageClass}`;
+            if (tabGacha) tabGacha.className = `tab-button px-6 py-2 rounded-xl font-bold transition duration-200 text-yume-brown ${inactiveGachaClass}`;
+        } else {
+            if (manageSection) manageSection.classList.add('hidden');
+            if (gachaSection) gachaSection.classList.remove('hidden');
+            if (tabManage) tabManage.className = `tab-button px-6 py-2 rounded-xl font-bold transition duration-200 text-yume-brown ${inactiveManageClass}`;
+            if (tabGacha) tabGacha.className = `tab-button px-6 py-2 rounded-xl font-bold transition duration-200 text-yume-brown ${gachaClass}`;
+        }
+    };
+    
+    // --- 初期化処理 ---
+    
+    const initRarityOptions = () => {
+        if (!itemRaritySelect) return;
+        itemRaritySelect.innerHTML = '';
+        RARITIES.forEach(rarity => {
+            const option = document.createElement('option');
+            option.value = rarity.name;
+            option.textContent = rarity.label;
+            itemRaritySelect.appendChild(option);
+        });
+    };
+    
+    const initProbabilityForm = () => {
+        if (!rarityProbForm) return;
+        rarityProbForm.innerHTML = '';
+        RARITIES.forEach(rarity => {
+            const container = document.createElement('div');
+            container.className = `p-4 rounded-xl bg-white shadow-md flex justify-between items-center ${rarity.formClass}`;
+            container.innerHTML = `
+                <label class="text-lg font-bold ${rarity.colorClass}">${rarity.name}</label>
+                <div class="flex items-center">
+                    <input type="number" data-rarity="${rarity.name}" value="${rarityProbabilities[rarity.name] || 0}" min="0" max="100" step="0.01" class="w-20 text-right custom-input text-yume-brown font-mono mr-2">
+                    <span class="text-xl font-bold text-yume-brown">%</span>
+                </div>
+            `;
+            rarityProbForm.appendChild(container);
+        });
+        updateTotalProbability();
+    };
+
+    const updateTotalProbability = () => {
+        if (!totalProbabilityDisplay) return;
+        
+        let total = 0;
+        RARITIES.forEach(r => {
+            total += (rarityProbabilities[r.name] || 0);
+        });
+        
+        const remaining = 100 - total;
+        const remainingText = remaining > 0.001 ? `<span class="text-red-500 font-bold">${remaining.toFixed(2)}%</span>` : `0.00%`;
+        const totalText = total.toFixed(2);
+        
+        let statusClass = 'border-yume-blue text-yume-brown';
+        let statusMessage = '';
+
+        if (total > 100.001) {
+            statusClass = 'border-red-500 text-red-500 bg-red-100';
+            statusMessage = '（合計が100%を超過しています！修正してください）';
+        } else if (remaining > 0.001) {
+            statusClass = 'border-orange-500 text-orange-600 bg-yellow-100';
+            statusMessage = `（ハズレ確率として${remainingText}が割り当てられます）`;
+        }
+
+        totalProbabilityDisplay.className = `mt-4 p-3 rounded-xl text-sm border-2 ${statusClass}`;
+        totalProbabilityDisplay.innerHTML = `
+            <p>現在の設定合計: <span class="text-xl font-bold">${totalText}%</span> ${statusMessage}</p>
+        `;
+        
+        updateGachaButtonState();
+    };
+
+    const renderItemList = () => {
+        if (!itemListContainer || !itemCountSpan || !noItemsMessage) return;
+        
+        itemListContainer.innerHTML = '';
+        itemCountSpan.textContent = items.length;
+        
+        if (items.length === 0) {
+            // アイテムがない場合は、メッセージを表示し、グリッドの表示が崩れないようにcol-span-2を適用
+            noItemsMessage.classList.remove('hidden');
+            noItemsMessage.classList.add('col-span-1', 'md:col-span-2');
+            itemListContainer.appendChild(noItemsMessage);
+            // ボタンを無効化
+            if(downloadItemListImageBtn) downloadItemListImageBtn.disabled = true;
+            if(shareListToXBtn) shareListToXBtn.disabled = true; 
+            return;
+        } else {
+            noItemsMessage.classList.add('hidden');
+            if(downloadItemListImageBtn) downloadItemListImageBtn.disabled = false;
+            if(shareListToXBtn) shareListToXBtn.disabled = false; 
+        }
+
+        items.forEach((item, index) => { // indexを取得
+            const rarityInfo = getRarityInfo(item.rarity) || { colorClass: 'text-gray-500', glowClass: 'bg-white' };
+            
+            // imageUrlが空の場合、アイテム名からではなく、レアリティ名からプレースホルダーURLを動的に生成
+            const itemImageSrc = item.imageUrl
+                ? item.imageUrl
+                : generatePlaceholderUrl(item.rarity);
+
+            const itemDiv = document.createElement('div');
+            itemDiv.id = `item-${item.id}`;
+            itemDiv.className = `p-4 rounded-xl shadow-md flex items-center bg-white border-l-4 border-yume-pink/50`;
+            itemDiv.innerHTML = `
+                <img src="${itemImageSrc}" 
+                     onerror="this.onerror=null;this.src='${FALLBACK_IMAGE_URL}';" 
+                     class="list-item-image rounded-lg object-cover mr-4 shadow-inner" 
+                     alt="${item.name}">
+                <div class="flex-grow">
+                    <p class="text-xs font-bold ${rarityInfo.colorClass}">${item.rarity}</p>
+                    <p class="text-lg font-bold text-yume-brown line-clamp-1">${item.name}</p>
+                </div>
+                
+                <!-- NEW: 並べ替えボタンのコンテナ -->
+                <div class="flex flex-col space-y-1 mr-3">
+                    <button data-id="${item.id}" class="move-up-btn text-yume-blue hover:text-yume-purple transition disabled:opacity-30 p-1 rounded-full ${index === 0 ? 'disabled' : ''}" ${index === 0 ? 'disabled' : ''}>
+                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M14.707 12.707a1 1 0 01-1.414 0L10 9.414l-3.293 3.293a1 1 0 01-1.414-1.414l4-4a1 1 0 011.414 0l4 4a1 1 0 010 1.414z" clip-rule="evenodd"></path></svg>
+                    </button>
+                    <button data-id="${item.id}" class="move-down-btn text-yume-blue hover:text-yume-purple transition disabled:opacity-30 p-1 rounded-full ${index === items.length - 1 ? 'disabled' : ''}" ${index === items.length - 1 ? 'disabled' : ''}>
+                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd"></path></svg>
+                    </button>
+                </div>
+
+                <!-- 編集・削除ボタン -->
+                <div class="flex space-x-2">
+                    <button data-id="${item.id}" class="edit-btn text-yume-brown hover:text-yume-pink transition">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>
+                    </button>
+                    <button data-id="${item.id}" class="delete-btn text-red-500 hover:text-red-700 transition">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                    </button>
+                </div>
+            `;
+            itemListContainer.appendChild(itemDiv);
+        });
+
+        // イベントリスナーの再設定
+        document.querySelectorAll('.edit-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => startEdit(e.currentTarget.dataset.id));
+        });
+        document.querySelectorAll('.delete-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => deleteItem(e.currentTarget.dataset.id));
+        });
+        
+        // NEW: 並べ替えボタンのイベントリスナー
+        document.querySelectorAll('.move-up-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => moveItemUp(e.currentTarget.dataset.id));
+        });
+        document.querySelectorAll('.move-down-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => moveItemDown(e.currentTarget.dataset.id));
+        });
+        
+        updateGachaButtonState();
+    };
+    
+    // --- アイテム並べ替えロジック (NEW) ---
+    
+    /**
+     * リスト内のアイテムの位置を入れ替える
+     * @param {string} id - 移動するアイテムのID
+     * @param {number} direction - 移動方向 (-1:上, 1:下)
+     */
+    const moveItem = (id, direction) => {
+        const index = items.findIndex(i => i.id === id);
+        if (index === -1) return;
+
+        let newIndex = index + direction;
+        
+        // 境界チェック (一番上/一番下では何もしない)
+        if (newIndex < 0 || newIndex >= items.length) return;
+
+        // アイテムの位置を入れ替え
+        // JavaScriptの分割代入を利用した簡単なスワップ
+        [items[index], items[newIndex]] = [items[newIndex], items[index]];
+
+        // UIを再描画
+        renderItemList();
+    };
+    
+    const moveItemUp = (id) => moveItem(id, -1);
+    const moveItemDown = (id) => moveItem(id, 1);
+    
+    // --- アイテム管理操作 ---
+
+    const startEdit = (id) => {
+        const item = items.find(i => i.id === id);
+        if (!item || !submitButton) return;
+
+        document.getElementById('item-id').value = item.id;
+        document.getElementById('item-name').value = item.name;
+        document.getElementById('item-rarity').value = item.rarity;
+        
+        submitButton.textContent = 'アイテムを更新';
+        submitButton.classList.remove('bg-yume-pink');
+        submitButton.classList.add('bg-yume-purple');
+        submitButton.classList.remove('shadow-soft-pink');
+        submitButton.classList.add('shadow-soft-purple');
+        
+        isEditing = true;
+        currentEditId = id;
+        
+        // 編集中のアイテムにハイライト
+        document.querySelectorAll('#item-list > div').forEach(div => {
+            div.style.backgroundColor = 'white';
+            div.style.borderLeftColor = 'rgba(255, 183, 206, 0.5)';
+        });
+        const targetItemElement = document.getElementById(`item-${id}`);
+        if (targetItemElement) {
+            targetItemElement.style.backgroundColor = getRarityInfo(item.rarity)?.glowClass || 'white';
+            targetItemElement.style.borderLeftColor = '#ffb7ce';
+        }
+
+        showModal('アイテムを編集', `「${item.name}」の編集を開始しました。フォームを修正して「アイテムを更新」を押してください。`, 'OK');
+        document.getElementById('item-name').focus();
+    };
+
+    const deleteItem = (id) => {
+        const itemIndex = items.findIndex(i => i.id === id);
+        if (itemIndex > -1) {
+            const deletedItem = items[itemIndex];
+            items.splice(itemIndex, 1);
+            renderItemList();
+            showModal('削除完了', `「${deletedItem.name}」を削除しました。`);
+        }
+        updateGachaButtonState();
+    };
+
+    const clearItemForm = () => {
+        if (!itemForm || !submitButton) return;
+        itemForm.reset();
+        document.getElementById('item-id').value = '';
+        document.getElementById('item-image').value = ''; // ファイル選択をクリア
+        submitButton.textContent = 'アイテムを追加';
+        submitButton.classList.add('bg-yume-pink');
+        submitButton.classList.remove('bg-yume-purple');
+        submitButton.classList.add('shadow-soft-pink');
+        submitButton.classList.remove('shadow-soft-purple');
+        isEditing = false;
+        currentEditId = null;
+        
+        // ハイライトを解除
+        document.querySelectorAll('#item-list > div').forEach(div => {
+            div.style.backgroundColor = 'white';
+            div.style.borderLeftColor = 'rgba(255, 183, 206, 0.5)';
+        });
+    };
+    
+    // --- ガチャ実行ロジック ---
+
+    const drawGacha = (count) => {
+        if (!gachaLoading || !gachaResultContainer) return;
+
+        gachaLoading.classList.remove('hidden');
+        gachaResultContainer.classList.remove('opacity-100');
+        gachaResultContainer.classList.add('opacity-0');
+        
+        setTimeout(() => {
+            const results = [];
+            const rarityCounts = {};
+            
+            let highestRarity = null;
+            let highestRarityScore = -1; 
+
+            const RARITY_SCORES = RARITIES.reduce((acc, r, index) => {
+                acc[r.name] = index; 
+                return acc;
+            }, {});
+            
+            const drawList = [];
+            let totalProb = 0;
+            RARITIES.forEach(r => {
+                const prob = rarityProbabilities[r.name] || 0;
+                // imageUrlが空文字列のアイテムも正しく抽出できるように修正
+                const rarityItems = items.filter(i => i.rarity === r.name);
+                if (rarityItems.length > 0) {
+                    const itemProb = prob / rarityItems.length;
+                    rarityItems.forEach(item => {
+                        drawList.push({ ...item, weight: itemProb });
+                        totalProb += itemProb;
+                    });
+                }
+                rarityCounts[r.name] = 0;
+            });
+
+            // ハズレの追加
+            const remainingProb = 100 - totalProb;
+            if (remainingProb > 0.001) {
+                 drawList.push({ 
+                    id: 'miss', 
+                    name: 'ハズレ', 
+                    rarity: 'N', 
+                    imageUrl: MISS_ITEM_PLACEHOLDER_URL, 
+                    weight: remainingProb 
+                });
+                totalProb = 100;
+            }
+
+            // 抽選実行
+            for (let i = 0; i < count; i++) {
+                const rand = Math.random() * totalProb; 
+                let currentWeight = 0;
+                let drawnItem = null;
+
+                for (const item of drawList) {
+                    currentWeight += item.weight;
+                    if (rand <= currentWeight) {
+                        drawnItem = item;
+                        break;
+                    }
+                }
+                
+                if (drawnItem) {
+                    results.push(drawnItem);
+                    rarityCounts[drawnItem.rarity] = (rarityCounts[drawnItem.rarity] || 0) + 1;
+                    
+                    // --- 最高レアリティの更新ロジック ---
+                    const currentItemRarityScore = RARITY_SCORES[drawnItem.rarity] || -1;
+
+                    if (currentItemRarityScore > highestRarityScore) {
+                        highestRarityScore = currentItemRarityScore;
+                        highestRarity = drawnItem;
+                    }
+                }
+            }
+
+            // 結果表示
+            displayGachaResults(results, rarityCounts, highestRarity);
+            gachaLoading.classList.add('hidden');
+            gachaResultContainer.classList.add('opacity-100');
+            gachaResultContainer.classList.remove('opacity-0');
+            
+            // シェア・ダウンロードボタンの有効化
+            if (downloadResultImageBtn) downloadResultImageBtn.disabled = false;
+            if (shareToXBtn) shareToXBtn.disabled = false;
+            if (shareAndDownloadContainer) shareAndDownloadContainer.classList.remove('hidden');
+            if (shareTipMessage) shareTipMessage.classList.remove('hidden');
+
+        }, 1500); // 1.5秒のローディング
+    };
+
+    const displayGachaResults = (results, rarityCounts, highestRarity) => {
+        if (!resultItemsGrid || !resultSummaryTextLine1 || !resultSummaryTextLine2) return;
+        
+        resultItemsGrid.innerHTML = '';
+        
+        const raritySummary = Object.entries(rarityCounts)
+            .sort(([a], [b]) => RARITIES.findIndex(r => r.name === b) - RARITIES.findIndex(r => r.name === a)) 
+            .filter(([, count]) => count > 0)
+            .map(([rarity, count]) => `${rarity}×${count}`)
+            .join(', ');
+
+        const drawnCount = results.length;
+        const finalRaritySummary = raritySummary || 'N×0 (ハズレのみ)';
+
+        const summaryText1 = `${gachaTitle || DEFAULT_GACHA_TITLE} (${drawnCount}回)`; 
+        
+        const summaryText2 = highestRarity 
+            ? `最高レアリティ:${highestRarity.rarity} / 全${drawnCount}回中: ${finalRaritySummary}` 
+            : `最高レアリティ:N (ハズレ) / 全${drawnCount}回中: ${finalRaritySummary}`;
+        
+        resultSummaryTextLine1.className = "text-2xl font-black text-yume-brown"; 
+        resultSummaryTextLine1.textContent = summaryText1;
+        
+        resultSummaryTextLine2.className = "font-bold text-yume-brown/80 mt-2"; 
+        resultSummaryTextLine2.textContent = summaryText2;
+
+        results.forEach((item, index) => {
+            const rarityInfo = getRarityInfo(item.rarity) || { colorClass: 'text-gray-500', glowClass: 'bg-white' };
+            
+            const isHighest = highestRarity && (item.rarity === highestRarity.rarity);
+            
+            // imageUrlが空の場合、アイテム名からではなく、レアリティ名からプレースホルダーURLを動的に生成
+            const itemImageSrc = item.imageUrl
+                ? item.imageUrl
+                : generatePlaceholderUrl(item.rarity);
+            
+            const itemElement = document.createElement('div');
+            itemElement.className = `result-card ${rarityInfo.glowClass} ${isHighest ? 'animate-pulse' : ''}`;
+            
+            itemElement.innerHTML = `
+                <div class="result-card-image-wrapper">
+                    <img src="${itemImageSrc}" 
+                         onerror="this.onerror=null;this.src='${FALLBACK_IMAGE_URL}';" 
+                         class="result-card-image shadow-lg border-2 border-white/50" 
+                         alt="${item.name}">
+                </div>
+                <p class="text-xs font-bold ${rarityInfo.colorClass} mt-1 mb-0">${item.rarity}</p>
+                <p class="text-sm text-center font-bold text-yume-brown line-clamp-1 leading-tight">${item.name}</p>
+            `;
+            resultItemsGrid.appendChild(itemElement);
+        });
+        
+        shareToXBtn.dataset.summaryText1 = summaryText1;
+        shareToXBtn.dataset.summaryText2 = resultSummaryTextLine2.textContent;
+    };
+    
+    // --- 画像生成とダウンロード機能 ---
+
+    // くじ引き結果の画像化
+    const downloadResultImage = () => {
+        if (!downloadResultImageBtn || !gachaResultCaptureTarget) return;
+
+        downloadResultImageBtn.disabled = true; 
+        downloadResultImageBtn.innerHTML = '<div class="inline-block w-5 h-5 rounded-full border-4 border-white border-t-transparent animate-spin mr-2"></div> 画像生成中...';
+        
+        html2canvas(gachaResultCaptureTarget, {
+            scale: 2, 
+            useCORS: true, 
+            logging: false 
+        }).then(canvas => {
+            const dataURL = canvas.toDataURL('image/png');
+            
+            const a = document.createElement('a');
+            a.href = dataURL;
+            a.download = `${gachaTitle || DEFAULT_GACHA_TITLE}_Gacha_Result_${new Date().toISOString().slice(0, 10)}.png`;
+            
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+
+            downloadResultImageBtn.innerHTML = '<svg fill="currentColor" class="w-5 h-5 mr-2" viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg> 結果画像をダウンロード';
+            downloadResultImageBtn.disabled = false;
+        }).catch(error => {
+            console.error('画像生成エラー:', error);
+            downloadResultImageBtn.innerHTML = '<svg fill="currentColor" class="w-5 h-5 mr-2" viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg> 結果画像をダウンロード';
+            downloadResultImageBtn.disabled = false;
+            showModal('エラー', '画像の生成中に問題が発生しました。\n(開発者向け: consoleを確認してください)');
+        });
+    };
+    
+    // アイテム一覧の画像化 (純粋なダウンロードに修正)
+    const downloadItemListImage = () => {
+        if (!downloadItemListImageBtn || !itemListCaptureTarget) return;
+        
+        if (items.length === 0) {
+            showModal('アイテム未登録', '画像化するアイテムが登録されていません。');
+            return;
+        }
+
+        downloadItemListImageBtn.disabled = true; 
+        downloadItemListImageBtn.innerHTML = '<div class="inline-block w-4 h-4 rounded-full border-2 border-yume-brown border-t-transparent animate-spin mr-1"></div> 生成中...';
+        
+        // --- 画像化の直前に操作アイコンを非表示にする ---
+        itemListCaptureTarget.classList.add('capture-mode'); 
+        
+        // キャプチャ対象の背景色を一時的に設定
+        const originalBackgroundColor = itemListCaptureTarget.style.backgroundColor;
+        itemListCaptureTarget.style.backgroundColor = 'white'; 
+        
+        // アイテムリストのタイトルを更新
+        itemListGachaTitle.textContent = gachaTitle || DEFAULT_GACHA_TITLE;
+        
+        html2canvas(itemListCaptureTarget, {
+            scale: 2, 
+            useCORS: true, 
+            logging: false,
+            allowTaint: true 
+        }).then(canvas => {
+            // --- 画像化後にアイコン表示を元に戻す ---
+            itemListCaptureTarget.classList.remove('capture-mode');
+            
+            // 背景色を元に戻す
+            itemListCaptureTarget.style.backgroundColor = originalBackgroundColor;
+            
+            const dataURL = canvas.toDataURL('image/png');
+            
+            // 純粋なダウンロード機能のみを実行
+            const a = document.createElement('a');
+            a.href = dataURL;
+            a.download = `${gachaTitle || DEFAULT_GACHA_TITLE}_ItemList_${new Date().toISOString().slice(0, 10)}.png`;
+            
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+
+            downloadItemListImageBtn.innerHTML = '<svg fill="currentColor" class="w-4 h-4 mr-1" viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg> リスト画像をダウンロード';
+            downloadItemListImageBtn.disabled = false;
+            
+        }).catch(error => {
+            console.error('アイテムリスト画像生成エラー:', error);
+            
+            // --- エラー時もアイコン表示を元に戻す ---
+            itemListCaptureTarget.classList.remove('capture-mode');
+            itemListCaptureTarget.style.backgroundColor = originalBackgroundColor;
+            
+            downloadItemListImageBtn.innerHTML = '<svg fill="currentColor" class="w-4 h-4 mr-1" viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg> リスト画像をダウンロード';
+            downloadItemListImageBtn.disabled = false;
+            showModal('エラー', 'アイテムリストの画像生成中に問題が発生しました。\n(開発者向け: consoleを確認してください)');
+        });
+    };
+    
+    // リスト画像シェア用テキストを生成し、Xに投稿 (ポスト)
+    const shareListToX = () => {
+        if (items.length === 0) {
+            showModal('アイテム未登録', 'シェアするアイテムが登録されていません。');
+            return;
+        }
+
+        const gachaName = gachaTitle || DEFAULT_GACHA_TITLE;
+        const totalItems = items.length;
+        
+        // レアリティごとのアイテム数をカウント
+        const rarityCounts = items.reduce((acc, item) => {
+            acc[item.rarity] = (acc[item.rarity] || 0) + 1;
+            return acc;
+        }, {});
+        
+        // レアリティと個数を並び替えて整形 (UR, SSR, SR, R, Nの順)
+        const raritySummary = RARITIES
+            .filter(r => rarityCounts[r.name] > 0)
+            .map(r => `${r.name}×${rarityCounts[r.name]}`)
+            .join(' / ');
+
+        // ハッシュタグは #まやくじ に設定済み
+        const tweetText = `
+【${gachaName} のアイテムリスト】
+全${totalItems}種類！
+内訳: ${raritySummary}
+
+作成は #まやくじ アプリで！
+`.trim();
+        // 修正箇所ここまで
+
+        const encodedText = encodeURIComponent(tweetText);
+        // X (Twitter) の投稿URLを開く
+        const twitterUrl = `https://twitter.com/intent/tweet?text=${encodedText}`;
+        
+        window.open(twitterUrl, '_blank');
+    }
+
+    const shareToX = (text) => {
+        const encodedText = encodeURIComponent(text.trim());
+        const twitterUrl = `https://twitter.com/intent/tweet?text=${encodedText}`;
+        
+        window.open(twitterUrl, '_blank');
+    };
+
+    const shareResultToX = (summaryText1, summaryText2) => {
+        // ハッシュタグは #まやくじ に設定済み
+        const tweetText = `
+${summaryText1}
+${summaryText2}
+
+作成は #まやくじ アプリで！
+`;
+        // 修正箇所ここまで
+        shareToX(tweetText);
+    };
+    
+    // --- イベントリスナー設定 ---
+    
+    document.addEventListener('DOMContentLoaded', () => {
+        
+        // --- 初期化関数の呼び出し ---
+        initRarityOptions();     
+        initProbabilityForm();   
+        renderItemList();        
+        switchTab('manage');     
+        
+        gachaTitle = gachaTitleInput.value.trim() || DEFAULT_GACHA_TITLE;
+        gachaDrawingTitle.textContent = gachaTitle;
+        itemListGachaTitle.textContent = gachaTitle; 
+        pageTitle.textContent = `${gachaTitle} | まやくじ`; 
+        
+        tabManage.addEventListener('click', () => switchTab('manage'));
+        tabGacha.addEventListener('click', () => switchTab('gacha'));
+        
+        gachaTitleInput.addEventListener('input', () => {
+            gachaTitle = gachaTitleInput.value.trim() || DEFAULT_GACHA_TITLE;
+            gachaDrawingTitle.textContent = gachaTitle;
+            itemListGachaTitle.textContent = gachaTitle; 
+            pageTitle.textContent = `${gachaTitle} | まやくじ`;
+        });
+
+        rarityProbForm.addEventListener('input', (e) => {
+            if (e.target.type === 'number' && e.target.dataset.rarity) {
+                const rarity = e.target.dataset.rarity;
+                let value = parseFloat(e.target.value);
+                
+                if (value < 0 || isNaN(value)) {
+                    value = 0;
+                    e.target.value = 0;
+                }
+                
+                rarityProbabilities[rarity] = value;
+                updateTotalProbability();
+            }
+        });
+
+        itemForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const name = document.getElementById('item-name').value.trim();
+            const rarity = document.getElementById('item-rarity').value;
+            const imageFile = document.getElementById('item-image').files[0];
+            const imageUrl = await fileToDataUrl(imageFile);
+            const itemId = document.getElementById('item-id').value;
+
+            // 画像ファイルがない場合、imageUrlを空文字列として保存
+            const imageUrlToSave = imageUrl ? imageUrl : ''; 
+
+            if (isEditing && itemId) {
+                const itemIndex = items.findIndex(i => i.id === itemId);
+                if (itemIndex > -1) {
+                    items[itemIndex].name = name;
+                    items[itemIndex].rarity = rarity;
+                    if (imageUrlToSave) { // 画像URLが空文字列ではない（つまりファイルがアップロードされた）場合のみ更新
+                        items[itemIndex].imageUrl = imageUrlToSave;
+                    }
+                    showModal('更新完了', `アイテム「${name}」を更新しました。`);
+                }
+            } else {
+                const newItem = {
+                    id: crypto.randomUUID(),
+                    name: name,
+                    rarity: rarity,
+                    imageUrl: imageUrlToSave // 空文字列を保存
+                };
+                items.push(newItem);
+                showModal('追加完了', `アイテム「${name}」を${rarity}として追加しました！`);
+            }
+
+            clearItemForm();
+            renderItemList();
+        });
+        
+        runGachaButton.addEventListener('click', () => {
+            const count = parseInt(gachaCountInput.value);
+            if (count >= 1 && count <= 100) {
+                drawGacha(count);
+            } else {
+                showModal('無効な回数', 'くじ引き回数は1回から100回の間で指定してください。');
+            }
+        });
+
+        runGacha10xButton.addEventListener('click', () => {
+            drawGacha(10);
+        });
+        
+        gachaCountInput.addEventListener('input', updateGachaButtonState);
+
+        // くじ引き結果のダウンロード
+        downloadResultImageBtn.addEventListener('click', downloadResultImage);
+        
+        // アイテムリストのダウンロード
+        downloadItemListImageBtn.addEventListener('click', downloadItemListImage);
+        
+        // アイテムリストのXシェア
+        shareListToXBtn.addEventListener('click', shareListToX); 
+        
+        // くじ引き結果のXシェア
+        shareToXBtn.addEventListener('click', (e) => {
+            const btn = e.currentTarget;
+            shareResultToX(btn.dataset.summaryText1, btn.dataset.summaryText2);
+        });
+
+    });
+</script>
+</body>
+</html>
